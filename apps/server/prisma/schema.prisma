@@ -1,8 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -12,8 +7,231 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  password  String
-  createdAt DateTime @default(now())
+  id             String          @id @default(cuid())
+  email          String          @unique
+  password       String
+  createdAt      DateTime        @default(now())
+  investigations Investigation[]
+}
+
+model Investigation {
+  id          String              @id @default(cuid())
+  title       String
+  description String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  userId      String
+  status      InvestigationStatus @default(ACTIVE)
+  user        User                @relation(fields: [userId], references: [id])
+  routePlans  RoutePlan[]
+}
+
+model RoutePlan {
+  id               String                @id @default(cuid())
+  origin           String
+  destination      String
+  distanceKm       Float?
+  estimatedTime    String?
+  transportMode    String?
+  createdAt        DateTime              @default(now())
+  investigationId  String
+  destinationLat   Float?
+  destinationLng   Float?
+  originLat        Float?
+  originLng        Float?
+  recommendation   AgentRecommendation[]
+  budgetEstimate   BudgetEstimate?
+  itinerary        Itinerary?
+  investigation    Investigation         @relation(fields: [investigationId], references: [id])
+  weatherSnapshots WeatherSnapshot[]
+  weatherForecasts WeatherForecast[]
+}
+
+model WeatherSnapshot {
+  id          String    @id @default(cuid())
+  location    String
+  temperature Float?
+  condition   String?
+  humidity    Int?
+  windSpeed   Float?
+  riskLevel   String?
+  createdAt   DateTime  @default(now())
+  routePlanId String
+  feelsLike   Float?
+  routePlan   RoutePlan @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+}
+
+model WeatherForecast {
+  id             String    @id @default(cuid())
+  routePlanId    String
+  location       String
+  forecastDate   DateTime
+
+  minTemp        Float?
+  maxTemp        Float?
+  avgTemp        Float?
+  condition      String?
+  humidity       Int?
+  windSpeed      Float?
+  rainChance     Float?
+
+  riskLevel      String?
+  recommendation String?
+
+  createdAt      DateTime  @default(now())
+
+  routePlan      RoutePlan @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+
+  @@unique([routePlanId, forecastDate])
+}
+
+model BudgetEstimate {
+  id              String         @id @default(cuid())
+  fuelCost        Float
+  hotelCost       Float
+  foodCost        Float
+  totalCost       Float
+  createdAt       DateTime       @default(now())
+  routePlanId     String         @unique
+  destinationTier CityTier       @default(TIER_2)
+  distanceKm      Float
+  durationDays    Int
+  groupSize       Int            @default(1)
+  hotelStarRating Int            @default(3)
+  miscCost        Float
+  travelerType    TravelerType   @default(MID_RANGE)
+  updatedAt       DateTime       @updatedAt
+  vehicleType     VehicleType    @default(SEDAN)
+  budgetCategory  BudgetCategory
+  currency        String         @default("INR")
+  perPersonCost   Float
+  routePlan       RoutePlan      @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+}
+
+model Itinerary {
+  id          String         @id @default(cuid())
+  routePlanId String         @unique
+  title       String
+  summary     String?
+  totalDays   Int
+  startDate   DateTime?
+  endDate     DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  routePlan   RoutePlan      @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+  days        ItineraryDay[]
+}
+
+model ItineraryDay {
+  id            String          @id @default(cuid())
+  itineraryId   String
+  dayNumber     Int
+  date          DateTime?
+  title         String
+  summary       String?
+  morningNote   String?
+  afternoonNote String?
+  eveningNote   String?
+  createdAt     DateTime        @default(now())
+  itinerary     Itinerary       @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  slots         ItinerarySlot[]
+
+  @@unique([itineraryId, dayNumber])
+}
+
+model ItinerarySlot {
+  id           String       @id @default(cuid())
+  dayId        String
+  slot         SlotType
+  order        Int
+  placeName    String
+  placeAddress String?
+  category     StopCategory @default(SIGHTSEEING)
+  duration     Int?
+  notes        String?
+  lat          Float?
+  lng          Float?
+  createdAt    DateTime     @default(now())
+  day          ItineraryDay @relation(fields: [dayId], references: [id], onDelete: Cascade)
+
+  @@unique([dayId, slot, order])
+}
+
+model AgentRecommendation {
+  id          String                 @id @default(cuid())
+  routePlanId String
+  type        RecommendationType
+  severity    RecommendationSeverity @default(LOW)
+  title       String
+  message     String
+  action      String?
+  createdAt   DateTime               @default(now())
+  routePlan   RoutePlan              @relation(fields: [routePlanId], references: [id], onDelete: Cascade)
+}
+
+enum VehicleType {
+  TWO_WHEELER
+  HATCHBACK
+  SEDAN
+  SUV
+  LUXURY
+  BUS
+  TRAIN
+  FLIGHT
+}
+
+enum TravelerType {
+  BUDGET
+  MID_RANGE
+  LUXURY
+}
+
+enum CityTier {
+  TIER_1
+  TIER_2
+  TIER_3
+}
+
+enum BudgetCategory {
+  LOW
+  MEDIUM
+  HIGH
+  ULTRA
+}
+
+enum InvestigationStatus {
+  ACTIVE
+  ARCHIVED
+  COMPLETED
+}
+
+enum SlotType {
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
+enum StopCategory {
+  SIGHTSEEING
+  FOOD
+  ACCOMMODATION
+  TRANSPORT
+  ACTIVITY
+  REST
+  SHOPPING
+  CUSTOM
+}
+
+enum RecommendationType {
+  WEATHER
+  BUDGET
+  ROUTE
+  ITINERARY
+  GENERAL
+}
+
+enum RecommendationSeverity {
+  LOW
+  MEDIUM
+  HIGH
 }

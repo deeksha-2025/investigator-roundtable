@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "BudgetEstimate" ALTER COLUMN "distanceKm" DROP DEFAULT,
+ALTER COLUMN "durationDays" DROP DEFAULT,
+ALTER COLUMN "miscCost" DROP DEFAULT,
+ALTER COLUMN "updatedAt" DROP DEFAULT;
